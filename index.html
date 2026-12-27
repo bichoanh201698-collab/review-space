@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; font-src data:; frame-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Review Space</title>
+<style>
+body{margin:0;background:#f5f9fa;font:16px/1.65 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#183f51}
+#gate{margin:18vh auto;padding:32px;max-width:430px;border:1px solid #d9e7e9;border-radius:20px;background:white}
+#gate small{letter-spacing:2px;font-size:12px;font-weight:700;color:#00737f}
+#gate h1{font-size:28px;line-height:1.2;color:#003d5a;letter-spacing:-.8px}
+#gate p{color:#496474}
+#gate button{font:inherit;color:#fff;background:#003d5a;border:0;padding:10px 18px;border-radius:12px;cursor:pointer}
+#gate progress{accent-color:#00958a;width:100%}
+</style>
+</head>
+<body>
+<main id="gate">
+<small>REVIEW SPACE</small>
+<h1 id="heading">Đang mở tài liệu…</h1>
+<p id="message" role="status">Đang kiểm tra liên kết.</p>
+<progress></progress>
+<button hidden onclick="location.reload()">Thử lại</button>
+<noscript>Hãy bật JavaScript để xem tài liệu.</noscript>
+</main>
+<script>
+(async function(){
+  const header=document.querySelector('#heading'),message=document.querySelector('#message')
+  const [token,section]=location.hash.slice(1).split('/')
+  function fail(title,text,retry){
+    header.textContent=title
+    message.textContent=text
+    document.querySelector('#gate progress').hidden=true
+    document.querySelector('#gate button').hidden=!retry
+  }
+  if(!/^[a-zA-Z0-9_-]{43}$/.test(token)){
+    window.addEventListener('hashchange',()=>location.reload())
+    return fail('Tài liệu riêng tư','Hãy mở đường link đầy đủ do người chia sẻ gửi, bao gồm cả phần sau dấu #.',false)
+  }
+  let key
+  const root='a54e3856b81e4fae48ee42f265292695357354b5b7d460943e29032851e9d51c'
+  async function read(name) {
+    const res=await fetch(name+'.bin',{credentials:'omit',referrerPolicy:'no-referrer'})
+    if(!res.ok)throw new Error('Download failed')
+    const data=new Uint8Array(await res.arrayBuffer())
+    return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
+  }
+  let bundle
+  try {
+    const raw=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+    key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+    message.textContent='Đang tải phần nội dung. Ảnh và video sẽ tải khi bạn mở từng mục.'
+    bundle=JSON.parse(new TextDecoder().decode(await read(root)))
+  } catch(e) {
+    window.addEventListener('hashchange',()=>location.reload())
+    return fail('Chưa mở được tài liệu',e.name==='OperationError'?'Kiểm tra lại đường link đầy đủ hoặc xin liên kết mới.':'Kiểm tra mạng rồi thử lại trên trình duyệt hiện đại.',true)
+  }
+  const doc=new DOMParser().parseFromString(bundle.html,'text/html')
+  document.title=doc.title
+  document.head.querySelector('style').textContent=doc.querySelector('style').textContent
+  document.body.replaceChildren(...doc.body.childNodes)
+  window.reviewLoader={read,manifest:bundle.files,token,section}
+  const app=document.createElement('script')
+  app.textContent=bundle.script
+  document.body.appendChild(app)
+})()
+</script></body></html>
