@@ -41,7 +41,7 @@ body{margin:0;background:#f5f9fa;font:16px/1.65 -apple-system,BlinkMacSystemFont
     return fail('Tài liệu riêng tư','Hãy mở đường link đầy đủ do người chia sẻ gửi, bao gồm cả phần sau dấu #.',false)
   }
   let key
-  const root='6c279f28592ff0585666153b10a00a733a185c21a39fd4175165d9ba1e4ee9ce'
+  const root='d25f35cc3f01f7d49a8fd604f18f0bae9100cd992ea40a06571b030fd66c314a'
   async function read(name) {
     const res=await fetch(name+'.bin',{credentials:'omit',referrerPolicy:'no-referrer'})
     if(!res.ok)throw new Error('Download failed')
